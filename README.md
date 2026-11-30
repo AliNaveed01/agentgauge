@@ -2,7 +2,7 @@
 
 agentgauge is an open-source regression-testing harness for LLM agents. It answers one question: did this change make my agent better or worse, and is that difference real? It calibrates its LLM judge against human labels, gates CI on bootstrap confidence intervals rather than raw score diffs, and scores tool-call trajectories as well as final answers.
 
-**Status: pre-alpha**
+**Status: stable (1.0).** The command line, the suite format and the stored runs follow semantic versioning; [ADR 0022](docs/adr/0022-one-point-zero-stability.md) says exactly what that covers.
 
 **What works today:** define a suite of test cases in YAML or JSONL, run it against any OpenAI-compatible model, score it with deterministic scorers, an LLM judge calibrated against human labels, and tool-call trajectory scorers, store and inspect the runs, import OpenTelemetry traces, compare two runs with a significance test, locally or as a GitHub Action, and write a run as an HTML report.
 
