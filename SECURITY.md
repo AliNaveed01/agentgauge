@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-agentgauge is pre-alpha. Only the latest release on `main` receives security fixes.
+Only the latest release receives security fixes.
 
 ## Reporting a vulnerability
 
