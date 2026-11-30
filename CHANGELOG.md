@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.0.0](https://github.com/AliNaveed01/agentgauge/compare/v0.6.0...v1.0.0) (2026-11-30)
+
+
+### Documentation
+
+* add ADR 0022 on what 1.0 keeps stable ([27d735e](https://github.com/AliNaveed01/agentgauge/commit/27d735e60ae5ea4c5b69cab64f678e99d5250bb6)), closes [#81](https://github.com/AliNaveed01/agentgauge/issues/81)
+* **examples:** pin the example workflow to v0.6.0 ([aca276c](https://github.com/AliNaveed01/agentgauge/commit/aca276c92bc9d2f72be87ae84684cb5e89dcf796)), closes [#81](https://github.com/AliNaveed01/agentgauge/issues/81)
+* replace the pre-alpha status with the 1.0 stability policy ([639206d](https://github.com/AliNaveed01/agentgauge/commit/639206dae4bbab9615e84dd9f640d481544c48df)), closes [#81](https://github.com/AliNaveed01/agentgauge/issues/81)
+
+
+### Build System
+
+* mark the package as production/stable on PyPI ([bbd96eb](https://github.com/AliNaveed01/agentgauge/commit/bbd96ebb7ed88182d46d374904882a179def535f)), closes [#81](https://github.com/AliNaveed01/agentgauge/issues/81)
+
 ## [0.6.0](https://github.com/AliNaveed01/agentgauge/compare/v0.5.0...v0.6.0) (2026-11-23)
 
 
