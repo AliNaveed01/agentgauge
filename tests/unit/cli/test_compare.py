@@ -191,7 +191,7 @@ def test_noise_is_in_the_markdown_and_json_reports(tmp_path: Path) -> None:
     db = noisy_db(tmp_path)
     args = ["compare", "aaaa", "bbbb", "--noise", "rrrr", "--db", str(db), "--format"]
     md = runner.invoke(app, [*args, "markdown"])
-    assert "Run-to-run noise: 1 repeat run(s)" in md.output
+    assert "Run-to-run noise: the repeat run of the baseline differed" in md.output
     assert "**Unstable, set aside (10):**" in md.output
     body = json.loads(runner.invoke(app, [*args, "json"]).output)
     assert body["tested_cases"] == 20 and len(body["unstable"]) == 10
@@ -218,6 +218,9 @@ def test_noise_can_be_repeated_and_uses_the_suite_filter(tmp_path: Path) -> None
     result = runner.invoke(app, [*args, "--format", "json"])
     assert json.loads(result.output)["noise_flips"] == [5, 5]
     assert json.loads(result.output)["unstable"] == [f"c{i}" for i in range(10)]
+    said = runner.invoke(app, [*args, "--format", "markdown"]).output
+    assert "2 repeat runs of the baseline differed from it on 5, 5 case(s) respectively" in said
+    assert "10 distinct case(s) were unstable" in said
 
 
 def test_a_bad_noise_run_exits_2(tmp_path: Path) -> None:
