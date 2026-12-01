@@ -18,6 +18,7 @@ from agentgauge.compare.format import (
     LISTED_CASES,
     interval,
     latency_change,
+    noise_sentence,
     percent,
     points,
     rule_sentence,
@@ -298,6 +299,8 @@ def render_comparison(console: Console, c: Comparison) -> None:
         )
     )
     console.print(Text(summary_sentence(c)))
+    if (noise := noise_sentence(c)) is not None:
+        console.print(Text(noise))
     table = Table()
     for heading in ("Metric", "Baseline", "Candidate", "Change (95% interval)"):
         table.add_column(heading)
@@ -322,7 +325,11 @@ def render_comparison(console: Console, c: Comparison) -> None:
             Text(latency_change(c.baseline_latency_ms, c.candidate_latency_ms)),
         )
     console.print(table)
-    for line in (_case_line("Regressed", c.regressed), _case_line("Improved", c.improved)):
+    for line in (
+        _case_line("Regressed", c.regressed),
+        _case_line("Improved", c.improved),
+        _case_line("Unstable, set aside", c.unstable),
+    ):
         if line is not None:
             console.print(line)
     for warning in c.warnings:

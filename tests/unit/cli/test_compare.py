@@ -163,5 +163,77 @@ def test_an_unusable_database_exits_2(tmp_path: Path) -> None:
 
 def test_the_arguments_are_named_in_capitals_like_the_other_commands() -> None:
     group: Any = typer.main.get_command(app)
-    metavars = {p.name: p.metavar for p in group.commands["compare"].params if p.metavar}
+    params = group.commands["compare"].params
+    metavars = {p.name: p.metavar for p in params if p.metavar and p.param_type_name == "argument"}
     assert metavars == {"baseline": "BASELINE", "candidate": "CANDIDATE"}
+
+
+def noisy_db(tmp_path: Path) -> Path:
+    """The baseline passes everything; a repeat of it fails c0..c9; so does the candidate."""
+    return store_runs(
+        tmp_path,
+        make_run("aaaa1111", GOOD),
+        make_run("rrrr4444", BAD, minutes=2),
+        make_run("bbbb2222", BAD, minutes=5),
+    )
+
+
+def test_noise_turns_a_flaky_regression_into_no_significant_change(tmp_path: Path) -> None:
+    db = noisy_db(tmp_path)
+    assert runner.invoke(app, ["compare", "aaaa", "bbbb", "--db", str(db)]).exit_code == 1
+    result = runner.invoke(app, ["compare", "aaaa", "bbbb", "--noise", "rrrr", "--db", str(db)])
+    assert result.exit_code == 0, result.output
+    assert "No significant change" in result.output
+    assert "Run-to-run noise" in result.output and "Unstable, set aside (10)" in result.output
+
+
+def test_noise_is_in_the_markdown_and_json_reports(tmp_path: Path) -> None:
+    db = noisy_db(tmp_path)
+    args = ["compare", "aaaa", "bbbb", "--noise", "rrrr", "--db", str(db), "--format"]
+    md = runner.invoke(app, [*args, "markdown"])
+    assert "Run-to-run noise: 1 repeat run(s)" in md.output
+    assert "**Unstable, set aside (10):**" in md.output
+    body = json.loads(runner.invoke(app, [*args, "json"]).output)
+    assert body["tested_cases"] == 20 and len(body["unstable"]) == 10
+    assert body["noise_run_ids"] == ["rrrr4444"] and body["noise_flips"] == [10]
+
+
+def test_without_noise_the_output_has_no_noise_text(tmp_path: Path) -> None:
+    db = noisy_db(tmp_path)
+    result = runner.invoke(
+        app, ["compare", "aaaa", "bbbb", "--db", str(db), "--format", "markdown"]
+    )
+    assert "noise" not in result.output and "Unstable" not in result.output
+
+
+def test_noise_can_be_repeated_and_uses_the_suite_filter(tmp_path: Path) -> None:
+    db = store_runs(
+        tmp_path,
+        make_run("aaaa1111", GOOD),
+        make_run("rrrr4444", [True] * 5 + [False] * 5 + [True] * 20, minutes=2),
+        make_run("ssss5555", [False] * 5 + [True] * 25, minutes=3),
+        make_run("bbbb2222", BAD, minutes=5),
+    )
+    args = ["compare", "aaaa", "bbbb", "--noise", "rrrr", "--noise", "ssss", "--db", str(db)]
+    result = runner.invoke(app, [*args, "--format", "json"])
+    assert json.loads(result.output)["noise_flips"] == [5, 5]
+    assert json.loads(result.output)["unstable"] == [f"c{i}" for i in range(10)]
+
+
+def test_a_bad_noise_run_exits_2(tmp_path: Path) -> None:
+    db = store_runs(
+        tmp_path,
+        make_run("aaaa1111", GOOD),
+        make_run("bbbb2222", BAD, minutes=5),
+        RunResult(
+            run_id="zzzz9999",
+            suite_name="demo",
+            model="m",
+            started_at=T0,
+            results=(CaseResult(case_id="unrelated", scores=()),),
+        ),
+    )
+    unknown = runner.invoke(app, ["compare", "aaaa", "bbbb", "--noise", "nope", "--db", str(db)])
+    assert unknown.exit_code == 2 and "no run matches" in unknown.output
+    stranger = runner.invoke(app, ["compare", "aaaa", "bbbb", "--noise", "zzzz", "--db", str(db)])
+    assert stranger.exit_code == 2 and "share no case ids" in stranger.output

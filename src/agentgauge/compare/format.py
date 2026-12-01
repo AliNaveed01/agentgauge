@@ -43,10 +43,31 @@ def summary_sentence(c: Comparison) -> str:
         if c.delta != 0
         else f"Pass rate did not change ({percent(c.baseline_pass_rate)})"
     )
+    cases = f"{c.cases} paired case(s)"
+    if c.noise_run_ids:
+        cases += f", {c.tested_cases} of them stable"
     return (
         f"{movement} ({points(c.delta)}, 95% interval "
-        f"{interval(*c.delta_ci, unit=' points')}) over {c.cases} paired case(s); "
+        f"{interval(*c.delta_ci, unit=' points')}) over {cases}; "
         f"exact McNemar p = {c.p_value:.3g}."
+    )
+
+
+def noise_sentence(c: Comparison) -> str | None:
+    """What the repeat runs of the baseline showed, or None when none were given."""
+    if not c.noise_run_ids:
+        return None
+    runs = len(c.noise_run_ids)
+    flips = ", ".join(str(n) for n in c.noise_flips)
+    head = (
+        f"Run-to-run noise: {runs} repeat run(s) of the baseline differed from it on "
+        f"{flips} case(s)"
+    )
+    if not c.unstable:
+        return f"{head}; no case was unstable, so all {c.tested_cases} were tested."
+    return (
+        f"{head}, {len(c.unstable)} distinct. Those were set aside, and the test used "
+        f"the other {c.tested_cases} of {c.cases}."
     )
 
 
@@ -81,6 +102,7 @@ def to_markdown(c: Comparison) -> str:
         "",
         summary_sentence(c),
         "",
+        *([f"{noise}", ""] if (noise := noise_sentence(c)) else []),
         "| Metric | Baseline | Candidate | Change (95% interval) |",
         "| --- | --- | --- | --- |",
         f"| Pass rate | {percent(c.baseline_pass_rate)} | {percent(c.candidate_pass_rate)} | "
@@ -99,6 +121,7 @@ def to_markdown(c: Comparison) -> str:
     lines.append("")
     lines += _case_list("Regressed", c.regressed)
     lines += _case_list("Improved", c.improved)
+    lines += _case_list("Unstable, set aside", c.unstable)
     notes = list(c.warnings)
     if c.only_in_baseline:
         notes.append(f"{len(c.only_in_baseline)} case(s) only in the baseline were left out")
