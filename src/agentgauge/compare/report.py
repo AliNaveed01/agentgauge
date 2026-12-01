@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import statistics
+from collections.abc import Sequence
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from agentgauge.compare.noise import noise_floor
 from agentgauge.compare.pairing import CasePair, pair_runs
 from agentgauge.compare.stats import mcnemar_exact, paired_bootstrap_ci
 from agentgauge.core.models import RunResult
@@ -31,7 +33,10 @@ class Comparison(BaseModel):
     """The outcome of comparing a candidate run with a baseline run.
 
     ``delta`` is candidate minus baseline, so a negative number is a drop. ``p_value`` is
-    the exact McNemar p-value on the paired pass/fail results.
+    the exact McNemar p-value on the paired pass/fail results. With repeat runs of the
+    baseline, ``unstable`` lists the cases that flipped between them and ``tested_cases``
+    counts the stable cases the test and the regressed/improved lists are based on;
+    without repeats every case is tested.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -42,6 +47,7 @@ class Comparison(BaseModel):
     candidate_model: str
     suite_name: str
     cases: int
+    tested_cases: int
     baseline_pass_rate: float
     candidate_pass_rate: float
     delta: float
@@ -55,6 +61,9 @@ class Comparison(BaseModel):
     seed: int
     verdict: Verdict
     scorers: tuple[ScorerDelta, ...] = ()
+    noise_run_ids: tuple[str, ...] = ()
+    noise_flips: tuple[int, ...] = ()
+    unstable: tuple[str, ...] = ()
     baseline_latency_ms: float | None = None
     candidate_latency_ms: float | None = None
     only_in_baseline: tuple[str, ...] = ()
@@ -116,6 +125,7 @@ def compare_runs(
     max_drop: float = 0.0,
     resamples: int = 2000,
     seed: int = 0,
+    noise: Sequence[RunResult] = (),
 ) -> Comparison:
     """Compare ``candidate`` with ``baseline`` on the cases they share.
 
@@ -123,6 +133,12 @@ def compare_runs(
     (exact McNemar p-value below ``alpha``) and the pass rate fell by more than
     ``max_drop``. ``improvement`` is the mirror image, without a tolerance. Anything else
     is ``unchanged``: a drop that could be noise, or one smaller than you said you accept.
+
+    ``noise`` holds repeat runs of the unchanged baseline. A case whose outcome differs
+    between the baseline and any repeat is unstable: it is listed, and left out of the
+    test, the regressed and improved lists and the drop the verdict looks at, because its
+    flip is not evidence about the candidate. The pass rates and their interval still
+    cover every case. With no repeats nothing changes.
     """
     if not 0 < alpha < 1:
         raise ValueError("alpha must be between 0 and 1")
@@ -130,16 +146,20 @@ def compare_runs(
         raise ValueError("max_drop must be between 0 and 1")
     pairing = pair_runs(baseline, candidate)
     pairs = pairing.pairs
-    regressed = tuple(p.case_id for p in pairs if p.baseline.passed and not p.candidate.passed)
-    improved = tuple(p.case_id for p in pairs if p.candidate.passed and not p.baseline.passed)
+    floor = noise_floor(baseline, noise)
+    unstable = tuple(p.case_id for p in pairs if p.case_id in floor.unstable)
+    stable = tuple(p for p in pairs if p.case_id not in floor.unstable)
+    regressed = tuple(p.case_id for p in stable if p.baseline.passed and not p.candidate.passed)
+    improved = tuple(p.case_id for p in stable if p.candidate.passed and not p.baseline.passed)
     diffs = [int(p.candidate.passed) - int(p.baseline.passed) for p in pairs]
     delta = sum(diffs) / len(pairs)
+    tested_delta = (len(improved) - len(regressed)) / len(stable) if stable else 0.0
     p_value = mcnemar_exact(len(regressed), len(improved))
     significant = p_value < alpha
     verdict: Verdict = "unchanged"
-    if significant and delta < 0 and -delta > max_drop:
+    if significant and tested_delta < 0 and -tested_delta > max_drop:
         verdict = "regression"
-    elif significant and delta > 0:
+    elif significant and tested_delta > 0:
         verdict = "improvement"
     scorers, scorer_warnings = _scorer_deltas(pairs, resamples=resamples, seed=seed)
     base_latency, cand_latency = _mean_latency(pairs)
@@ -150,6 +170,7 @@ def compare_runs(
         candidate_model=candidate.model,
         suite_name=candidate.suite_name,
         cases=len(pairs),
+        tested_cases=len(stable),
         baseline_pass_rate=sum(p.baseline.passed for p in pairs) / len(pairs),
         candidate_pass_rate=sum(p.candidate.passed for p in pairs) / len(pairs),
         delta=delta,
@@ -163,9 +184,12 @@ def compare_runs(
         seed=seed,
         verdict=verdict,
         scorers=scorers,
+        noise_run_ids=floor.run_ids,
+        noise_flips=floor.flips,
+        unstable=unstable,
         baseline_latency_ms=base_latency,
         candidate_latency_ms=cand_latency,
         only_in_baseline=pairing.only_in_baseline,
         only_in_candidate=pairing.only_in_candidate,
-        warnings=(*pairing.warnings, *scorer_warnings),
+        warnings=(*pairing.warnings, *floor.warnings, *scorer_warnings),
     )
