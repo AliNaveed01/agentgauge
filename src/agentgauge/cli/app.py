@@ -67,6 +67,15 @@ ResamplesOption = Annotated[
     int, typer.Option(min=100, help="Bootstrap resamples for the intervals.")
 ]
 SeedOption = Annotated[int, typer.Option(help="Seed for the bootstrap, so reports repeat.")]
+NoiseOption = Annotated[
+    list[str] | None,
+    typer.Option(
+        "--noise",
+        metavar="RUN",
+        help="A repeat run of the unchanged baseline (id, prefix, 'latest' or 'previous'). "
+        "Cases that flip between it and the baseline are set aside. Repeatable.",
+    ),
+]
 
 
 @app.callback()
@@ -415,6 +424,7 @@ def compare(
     max_drop: MaxDropOption = 0.0,
     resamples: ResamplesOption = 2000,
     seed: SeedOption = 0,
+    noise: NoiseOption = None,
     output_format: Annotated[
         OutputFormat, typer.Option("--format", help="table, markdown or json.")
     ] = OutputFormat.TABLE,
@@ -427,6 +437,10 @@ def compare(
 
     Cases are paired by id. The candidate is a regression when its pass rate is lower with
     statistical significance (exact McNemar test below --alpha) and by more than --max-drop.
+
+    Give --noise one or more repeat runs of the unchanged baseline to judge the change
+    against run-to-run noise: a case that flips between the baseline and a repeat is set
+    aside, and the test uses the stable cases only.
 
     Exits 0 when there is no significant regression, 1 on a significant regression, and 2
     on configuration problems (unknown run, no shared cases, bad options, unusable database).
@@ -442,7 +456,13 @@ def compare(
             base_run = select_run(store, baseline, suite=suite)
             cand_run = select_run(store, candidate, suite=suite)
             comparison = compare_runs(
-                base_run, cand_run, alpha=alpha, max_drop=max_drop, resamples=resamples, seed=seed
+                base_run,
+                cand_run,
+                alpha=alpha,
+                max_drop=max_drop,
+                resamples=resamples,
+                seed=seed,
+                noise=[select_run(store, token, suite=suite) for token in noise or []],
             )
         except (StorageError, CompareError, ValueError) as exc:
             _fail(str(exc))
@@ -498,13 +518,14 @@ def report(
     max_drop: MaxDropOption = 0.0,
     resamples: ResamplesOption = 2000,
     seed: SeedOption = 0,
+    noise: NoiseOption = None,
 ) -> None:
     """Write a self-contained HTML report of a stored run.
 
     The file needs no network and contains no scripts. With --baseline it also holds the
-    comparison that `agentgauge compare` makes, but a regression does not change the exit
-    code: the report is for reading, `compare` is the gate. Exits 2 for an unknown or
-    ambiguous run, runs that cannot be compared, or an unusable database.
+    comparison that `agentgauge compare` makes (--noise included), but a regression does not
+    change the exit code: the report is for reading, `compare` is the gate. Exits 2 for an
+    unknown or ambiguous run, runs that cannot be compared, or an unusable database.
     """
     try:
         store = RunStore(db)
@@ -522,6 +543,7 @@ def report(
                     max_drop=max_drop,
                     resamples=resamples,
                     seed=seed,
+                    noise=[select_run(store, token, suite=suite) for token in noise or []],
                 )
         except (StorageError, CompareError, ValueError) as exc:
             _fail(str(exc))

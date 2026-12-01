@@ -183,3 +183,18 @@ def test_comparison_problems_exit_2(tmp_path: Path) -> None:
     for args, message in cases:
         result = runner.invoke(app, [*args, "--db", str(db)])
         assert result.exit_code == 2 and message in result.output, (args, result.output)
+
+
+def test_noise_shows_the_unstable_cases_in_the_report(tmp_path: Path) -> None:
+    db = stored(
+        tmp_path,
+        run_with("aaaa1111", [True] * 30),
+        run_with("rrrr4444", [False] * 10 + [True] * 20, minutes=2),
+        run_with("bbbb2222", [False] * 10 + [True] * 20, minutes=5),
+    )
+    target = tmp_path / "r.html"
+    args = ["report", "bbbb", "--baseline", "aaaa", "--db", str(db), "--output", str(target)]
+    result = runner.invoke(app, [*args, "--noise", "rrrr"])
+    assert f"wrote {target} (unchanged)" in result.output
+    html = target.read_text()
+    assert "Run-to-run noise" in html and "Unstable, set aside (10)" in html

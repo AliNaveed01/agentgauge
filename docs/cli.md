@@ -56,6 +56,7 @@ When every case errored, `run` also prints a warning on stderr: that usually mea
 | `--max-drop` | Pass-rate drop to accept even when significant (`0.02` is 2 points) |
 | `--resamples` | Bootstrap resamples for the intervals (default 2000) |
 | `--seed` | Seed for the bootstrap, so reports repeat |
+| `--noise` | A repeat run of the unchanged baseline; cases that flip between it and the baseline are set aside. Repeatable. See [run-to-run noise](regression.md#run-to-run-noise) |
 | `--format` | `table`, `markdown` or `json` |
 | `--output` | Write the markdown or JSON report to this file instead of printing it |
 
@@ -72,7 +73,7 @@ When every case errored, `run` also prints a warning on stderr: that usually mea
 | `--theme` | `auto` follows the reader's system setting, or `light` or `dark` |
 | `--expand` | Open every case, which suits printing |
 | `--baseline` | Also compare `RUN` with this run |
-| `--alpha`, `--max-drop`, `--resamples`, `--seed` | As for `compare` |
+| `--alpha`, `--max-drop`, `--resamples`, `--seed`, `--noise` | As for `compare` |
 
 ## Exit codes
 
