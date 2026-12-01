@@ -52,6 +52,8 @@ uv run agentgauge compare BASE CAND --noise REPEAT
 
 A case whose outcome differs between the baseline and the noise run is unstable. Unstable cases are listed under "Unstable, set aside" and left out of the test, so a regression made only of cases that flip by themselves is not called. The report says how many cases the repeat flipped and how many were tested. `--noise` can be repeated; each repeat can only add unstable cases.
 
+Seen on real runs (2026-12-01, `order-support` with `qwen3:4b` at temperature 0.8 and no seed, the `qwen3:0.6b` candidate, one machine): the unchanged 4B model passed 9, 10 and 9 of 10 cases in three runs (ids `8db02ea6`, `dde8ffec`, `63da730a`), and the candidate passed 6 (`4acdcad4`). Against the first run the candidate regressed on three cases, p = 0.25. The two repeats flipped one and two cases on their own, and one of the two was among the three "regressions": with both repeats given, two regressions were left, tested over 8 of 10 cases, p = 0.5. Neither verdict is significant, because ten cases cannot show a 30 point drop; the point is that a third of the apparent damage was the model's own variation. These runs are not reproducible, as in the [worked example](worked-example.md).
+
 What it costs, as recorded in [ADR 0023](adr/0023-run-to-run-noise.md): an unstable case no longer counts, so a flaky suite has less power, and a case the change really broke can be missed if it was already flaky (it stays visible in the list). Without `--noise` the comparison is exactly as above.
 
 ## Output and exit codes
