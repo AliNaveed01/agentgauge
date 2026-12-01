@@ -1,6 +1,7 @@
 """Compare two runs of a suite and decide whether the candidate is a real regression."""
 
 from agentgauge.compare.format import to_json, to_markdown
+from agentgauge.compare.noise import NoiseFloor, noise_floor
 from agentgauge.compare.pairing import CasePair, CompareError, Pairing, pair_runs
 from agentgauge.compare.report import Comparison, ScorerDelta, Verdict, compare_runs
 from agentgauge.compare.select import select_run
@@ -10,11 +11,13 @@ __all__ = [
     "CasePair",
     "CompareError",
     "Comparison",
+    "NoiseFloor",
     "Pairing",
     "ScorerDelta",
     "Verdict",
     "compare_runs",
     "mcnemar_exact",
+    "noise_floor",
     "pair_runs",
     "paired_bootstrap_ci",
     "select_run",
