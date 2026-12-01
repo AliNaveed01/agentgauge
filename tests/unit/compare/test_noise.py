@@ -121,3 +121,16 @@ def test_a_repeat_sharing_no_cases_is_an_error() -> None:
     stranger = run([case("other-case", True)], "rep")
     with pytest.raises(CompareError, match="share no case ids"):
         compare_runs(base, candidate_failing({0}), noise=[stranger])
+
+
+def test_the_noise_sentence_says_what_was_set_aside_or_that_nothing_was() -> None:
+    from agentgauge.compare.format import noise_sentence
+
+    base = outcomes(ALL_PASS, "base")
+    cand = candidate_failing({0})
+    assert noise_sentence(compare_runs(base, cand)) is None
+    calm = noise_sentence(compare_runs(base, cand, noise=[outcomes(ALL_PASS, "rep")]))
+    assert calm is not None and "no case was unstable, so all 27 were tested" in calm
+    flaky = noise_sentence(compare_runs(base, cand, noise=[candidate_failing({5})]))
+    assert flaky is not None and "1 distinct case(s) were unstable" in flaky
+    assert "the other 26 of 27" in flaky

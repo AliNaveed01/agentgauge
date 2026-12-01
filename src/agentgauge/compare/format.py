@@ -58,16 +58,22 @@ def noise_sentence(c: Comparison) -> str | None:
     if not c.noise_run_ids:
         return None
     runs = len(c.noise_run_ids)
-    flips = ", ".join(str(n) for n in c.noise_flips)
-    head = (
-        f"Run-to-run noise: {runs} repeat run(s) of the baseline differed from it on "
-        f"{flips} case(s)"
-    )
+    if runs == 1:
+        head = (
+            f"Run-to-run noise: the repeat run of the baseline differed from it on "
+            f"{c.noise_flips[0]} case(s)"
+        )
+    else:
+        flips = ", ".join(str(n) for n in c.noise_flips)
+        head = (
+            f"Run-to-run noise: {runs} repeat runs of the baseline differed from it on "
+            f"{flips} case(s) respectively"
+        )
     if not c.unstable:
         return f"{head}; no case was unstable, so all {c.tested_cases} were tested."
     return (
-        f"{head}, {len(c.unstable)} distinct. Those were set aside, and the test used "
-        f"the other {c.tested_cases} of {c.cases}."
+        f"{head}; {len(c.unstable)} distinct case(s) were unstable. They were set aside, and "
+        f"the test used the other {c.tested_cases} of {c.cases}."
     )
 
 
