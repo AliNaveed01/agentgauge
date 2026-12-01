@@ -38,6 +38,22 @@ Each argument is a run id, a unique prefix of one, `latest` (the newest stored r
 
 Significance needs enough cases that changed. With no improvements at all, six regressions are enough at alpha 0.05 and five are not (p = 0.0625); with one improvement you need eight. A suite of ten cases can only catch a collapse, and a suite of a hundred can catch a few points. If you see "No significant change" on a small suite, that is not evidence the agent is unchanged.
 
+## Run-to-run noise
+
+An agent run twice with the same prompt does not always pass the same cases. One user saw two of 27 cases flip in opposite directions between two runs of an unchanged version, and a model swap judged on a single pair cannot tell those flips from its own. Give the comparison a repeat run of the baseline and it can:
+
+```bash
+uv run agentgauge run suite.yaml    # the baseline version: note its run id, BASE
+uv run agentgauge run suite.yaml    # the same version again, the noise run: REPEAT
+# change the model or the prompt, then
+uv run agentgauge run suite.yaml    # the candidate: CAND
+uv run agentgauge compare BASE CAND --noise REPEAT
+```
+
+A case whose outcome differs between the baseline and the noise run is unstable. Unstable cases are listed under "Unstable, set aside" and left out of the test, so a regression made only of cases that flip by themselves is not called. The report says how many cases the repeat flipped and how many were tested. `--noise` can be repeated; each repeat can only add unstable cases.
+
+What it costs, as recorded in [ADR 0023](adr/0023-run-to-run-noise.md): an unstable case no longer counts, so a flaky suite has less power, and a case the change really broke can be missed if it was already flaky (it stays visible in the list). Without `--noise` the comparison is exactly as above.
+
 ## Output and exit codes
 
 `--format markdown` prints a GitHub-flavoured report, `--format json` the whole comparison including the verdict, and `--output FILE` writes either to a file instead.
