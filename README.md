@@ -121,6 +121,8 @@ uv run agentgauge run examples/regression/candidate.yaml
 uv run agentgauge compare previous latest
 ```
 
+If the agent does not give the same answers twice, run the baseline a second time and pass it with `--noise`: cases that flip between the two runs are set aside instead of being counted against the candidate ([run-to-run noise](docs/regression.md#run-to-run-noise)).
+
 See [docs/regression.md](docs/regression.md) for how to read it, how many cases you need, and the GitHub Action ([`action.yml`](action.yml), [example workflow](examples/github-action/regression.yml)).
 
 ## HTML report
