@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.1.0](https://github.com/AliNaveed01/agentgauge/compare/v1.0.0...v1.1.0) (2026-12-01)
+
+
+### Features
+
+* **cli:** add --noise to compare and report ([d48f35c](https://github.com/AliNaveed01/agentgauge/commit/d48f35c29e2d581a74d9b119207a1bd5c01ef3f9)), closes [#86](https://github.com/AliNaveed01/agentgauge/issues/86)
+* **compare:** set aside cases that flip between repeat runs of the baseline ([18fc7d1](https://github.com/AliNaveed01/agentgauge/commit/18fc7d119e479918f39eb9637077a0755c7a47f4)), closes [#86](https://github.com/AliNaveed01/agentgauge/issues/86)
+
+
+### Bug Fixes
+
+* **compare:** word the noise sentence plainly for one or several repeats ([9ae9c91](https://github.com/AliNaveed01/agentgauge/commit/9ae9c91714c00f21d0e5a50eb16e6d891338ee53)), closes [#86](https://github.com/AliNaveed01/agentgauge/issues/86)
+
+
+### Documentation
+
+* **adr:** record how run-to-run noise is judged ([3211dfa](https://github.com/AliNaveed01/agentgauge/commit/3211dfa7d8c908da2813d6210353402614d3e40c)), closes [#86](https://github.com/AliNaveed01/agentgauge/issues/86)
+* explain --noise in the regression guide ([5b7aca7](https://github.com/AliNaveed01/agentgauge/commit/5b7aca70dacd59b27e656a5a8cacd0aa6ba66f84)), closes [#86](https://github.com/AliNaveed01/agentgauge/issues/86)
+* **readme:** mention --noise for agents that vary between runs ([22695bb](https://github.com/AliNaveed01/agentgauge/commit/22695bbac253a153109263660fde1fdb15044429)), closes [#86](https://github.com/AliNaveed01/agentgauge/issues/86)
+* show --noise on real repeat runs ([4fd4a6d](https://github.com/AliNaveed01/agentgauge/commit/4fd4a6d57ad557b7a0f188ca28336a630a42aba6)), closes [#86](https://github.com/AliNaveed01/agentgauge/issues/86)
+
 ## [1.0.0](https://github.com/AliNaveed01/agentgauge/compare/v0.6.0...v1.0.0) (2026-11-30)
 
 
